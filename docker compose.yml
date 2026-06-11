@@ -1,0 +1,18 @@
+services:
+  server-stats-agent:
+    build: .
+    container_name: server-stats-agent
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    environment:
+      MOUNTPOINTS: "/mnt_root:Root,/mnt_server:Server,/mnt_data:Data Disk"
+    command:
+      - "-name=Docker Server"
+      - "-port=27973"
+      - "-token=your_secret_token"
+    volumes:
+      - /:/mnt_root:ro
+      - /srv:/mnt_server:ro
+      - /data:/mnt_data:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
