@@ -190,7 +190,14 @@ func gather(cfg Config) (*StatsResponse, error) {
 
 func authMiddleware(token string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if token != "" && r.Header.Get("Authorization") != "Bearer "+token {
+		if token == "" {
+			next(w, r)
+			return
+		}
+		// Accept token from query param (?token=xxx) or Authorization header
+		queryToken := r.URL.Query().Get("token")
+		headerToken := r.Header.Get("Authorization")
+		if queryToken != token && headerToken != "Bearer "+token {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
