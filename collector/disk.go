@@ -8,12 +8,14 @@ import (
 )
 
 type MountpointConfig struct {
+	Path string
 	Name string
 	Hide bool
 }
 
 type Disk struct {
-	Mountpoints map[string]MountpointConfig
+	// Slice instead of map to preserve the order defined in MOUNTPOINTS
+	Mountpoints []MountpointConfig
 }
 
 type DiskResult struct {
@@ -31,24 +33,24 @@ func (d *Disk) Collect() ([]DiskResult, error) {
 	}
 
 	var results []DiskResult
-	for mp, cfg := range d.Mountpoints {
+	for _, cfg := range d.Mountpoints {
 		if cfg.Hide {
 			continue
 		}
 
-		usage, err := disk.Usage(mp)
+		usage, err := disk.Usage(cfg.Path)
 		if err != nil {
-			log.Printf("disk: skipping %s: %v", mp, err)
+			log.Printf("disk: skipping %s: %v", cfg.Path, err)
 			continue
 		}
 
-		name := mp
+		name := cfg.Path
 		if cfg.Name != "" {
 			name = cfg.Name
 		}
 
 		results = append(results, DiskResult{
-			Mountpoint: mp,
+			Mountpoint: cfg.Path,
 			Name:       name,
 			Total:      usage.Total,
 			Used:       usage.Used,

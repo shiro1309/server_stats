@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"encoding/json"
 	"flag"
 	"log"
@@ -17,7 +16,7 @@ type Config struct {
 	Port        string
 	Token       string
 	ServerName  string
-	Mountpoints map[string]collector.MountpointConfig
+	Mountpoints []collector.MountpointConfig
 
 	// Collectors — all enabled by default
 	CollectCPU     bool
@@ -26,29 +25,6 @@ type Config struct {
 	CollectNetwork bool
 	CollectUptime  bool
 	CollectDocker  bool
-}
-
-func initEnv() {
-	f, err := os.Open(".env")
-	if err != nil {
-		return // silently skip — expected in production
-	}
-	defer f.Close()
-	s := bufio.NewScanner(f)
-	for s.Scan() {
-		line := strings.TrimSpace(s.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		if k, v, ok := strings.Cut(line, "="); ok {
-			key := strings.TrimSpace(k)
-			val := strings.Trim(strings.TrimSpace(v), `"'`)
-			// Don't overwrite vars already set in the environment
-			if os.Getenv(key) == "" {
-				os.Setenv(key, val)
-			}
-		}
-	}
 }
 
 func main() {
@@ -64,8 +40,6 @@ func main() {
 	collectDocker := flag.Bool("collect-docker", true, "Collect Docker stats")
 
 	flag.Parse()
-
-	initEnv()
 
 	cfg := Config{
 		Port:           *port,
@@ -229,8 +203,8 @@ func mustHostname() string {
 	return h
 }
 
-func parseMountpointsEnv(env string) map[string]collector.MountpointConfig {
-	result := map[string]collector.MountpointConfig{}
+func parseMountpointsEnv(env string) []collector.MountpointConfig {
+	var result []collector.MountpointConfig
 	if env == "" {
 		return result
 	}
@@ -243,7 +217,7 @@ func parseMountpointsEnv(env string) map[string]collector.MountpointConfig {
 		if len(parts) == 2 {
 			name = parts[1]
 		}
-		result[parts[0]] = collector.MountpointConfig{Name: name}
+		result = append(result, collector.MountpointConfig{Path: parts[0], Name: name})
 	}
 	return result
 }
